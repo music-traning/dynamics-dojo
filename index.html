@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dynamics Dojo - Global Cyberpunk</title>
+    <style>
+        /* --- CYBERPUNK JAZZ THEME V2 --- */
+        :root {
+            --neon-pink: #ff00ff;
+            --neon-cyan: #00ffff;
+            --neon-purple: #bc13fe;
+            --jazz-gold: #ffd700;
+            --bg-dark: #050508;
+            --panel-bg: rgba(20, 20, 30, 0.9);
+            --text-main: #e0f7fa;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: var(--bg-dark);
+            /* グリッド背景 */
+            background-image: 
+                linear-gradient(rgba(5, 5, 8, 0.95), rgba(5, 5, 8, 0.95)),
+                linear-gradient(0deg, rgba(0, 255, 255, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 0, 255, 0.1) 1px, transparent 1px);
+            background-size: 100% 100%, 20px 20px, 20px 20px;
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+            text-transform: uppercase;
+            overflow-x: hidden;
+        }
+
+        /* --- ヘッダー周り --- */
+        header {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 0 5px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin: 0;
+            color: var(--neon-pink);
+            text-shadow: 0 0 10px var(--neon-pink);
+            letter-spacing: 1px;
+        }
+        
+        .top-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* 小さなボタン（ヘルプ・言語） */
+        .icon-btn {
+            background: transparent;
+            border: 1px solid var(--neon-cyan);
+            color: var(--neon-cyan);
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            font-family: inherit;
+            box-shadow: 0 0 5px var(--neon-cyan);
+        }
+        .icon-btn:hover { background: var(--neon-cyan); color: #000; }
+
+        .subtitle {
+            font-size: 0.75rem;
+            color: var(--jazz-gold);
+            margin-bottom: 15px;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+
+        /* --- 陣形：キャンバス（戦場） --- */
+        .canvas-container {
+            width: 100%;
+            max-width: 800px;
+            position: relative;
+            box-shadow: 0 0 15px var(--neon-cyan), inset 0 0 15px var(--neon-cyan);
+            border: 1px solid var(--neon-cyan);
+            background: #000;
+            /* レスポンシブ対応：アスペクト比を維持しつつ幅いっぱい */
+            aspect-ratio: 16 / 9; 
+        }
+        /* スキャンライン */
+        .canvas-container::after {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: repeating-linear-gradient(
+                0deg, rgba(0,0,0,0.2) 0px, rgba(0,0,0,0.2) 1px, transparent 1px, transparent 3px
+            );
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .zone-info {
+            position: absolute;
+            top: 5px; left: 5px;
+            color: var(--neon-cyan);
+            font-size: 0.7rem;
+            background: rgba(0,0,0,0.6);
+            padding: 2px 4px;
+            pointer-events: none;
+            z-index: 11;
+        }
+
+        /* --- 伝令エリア --- */
+        #message {
+            margin: 10px 0;
+            font-size: 0.8rem;
+            color: var(--jazz-gold);
+            text-align: center;
+            min-height: 2.4em; /* 2行分確保 */
+            padding: 0 10px;
+            line-height: 1.2;
+        }
+
+        /* --- 操作パネル --- */
+        .controls {
+            width: 100%;
+            max-width: 800px;
+            background: var(--panel-bg);
+            border: 1px solid var(--neon-purple);
+            box-shadow: 0 0 10px rgba(188, 19, 254, 0.3);
+            padding: 15px;
+            display: flex;
+            flex-direction: column; /* モバイルファースト：縦並び */
+            gap: 15px;
+        }
+
+        /* PC以上で横並びにする部分 */
+        @media (min-width: 600px) {
+            .controls {
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+                align-items: center;
+            }
+        }
+
+        /* メインボタン */
+        #toggleBtn {
+            width: 100%;
+            padding: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            font-family: inherit;
+            background: transparent;
+            color: var(--neon-pink);
+            border: 2px solid var(--neon-pink);
+            box-shadow: 0 0 10px var(--neon-pink);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        #toggleBtn:hover { background: var(--neon-pink); color: #000; }
+        #toggleBtn.active {
+            color: var(--neon-cyan); border-color: var(--neon-cyan);
+            box-shadow: 0 0 10px var(--neon-cyan);
+        }
+        #toggleBtn.active:hover { background: var(--neon-cyan); color: #000; }
+
+        @media (min-width: 600px) {
+            #toggleBtn { width: auto; min-width: 200px; }
+        }
+
+        /* 入力エリア */
+        .slider-group {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+        }
+        @media (min-width: 600px) {
+            .slider-group { width: auto; min-width: 150px; }
+        }
+
+        label {
+            font-size: 0.7rem;
+            color: var(--neon-purple);
+            margin-bottom: 5px;
+        }
+
+        select, input[type=range] {
+            width: 100%;
+            font-family: inherit;
+            background: #111;
+            color: var(--neon-cyan);
+            border: 1px solid var(--neon-cyan);
+            padding: 8px;
+            outline: none;
+        }
+
+        /* --- フッター --- */
+        footer {
+            margin-top: auto;
+            padding: 20px 0;
+            font-size: 0.7rem;
+            color: #666;
+            text-align: center;
+            width: 100%;
+        }
+        footer a {
+            color: var(--jazz-gold);
+            text-decoration: none;
+            transition: 0.3s;
+            border-bottom: 1px dashed var(--jazz-gold);
+        }
+        footer a:hover {
+            color: var(--neon-pink);
+            border-color: var(--neon-pink);
+            text-shadow: 0 0 5px var(--neon-pink);
+        }
+
+        /* --- ヘルプモーダル --- */
+        .modal-overlay {
+            display: none;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            background: #111;
+            border: 2px solid var(--neon-cyan);
+            box-shadow: 0 0 20px var(--neon-cyan);
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+            padding: 20px;
+            position: relative;
+        }
+        .modal-close {
+            position: absolute; top: 10px; right: 10px;
+            background: transparent; border: none;
+            color: var(--neon-pink); font-size: 1.5rem; cursor: pointer;
+        }
+        .modal-content h2 { margin-top: 0; color: var(--jazz-gold); font-size: 1.2rem; }
+        .modal-content h3 { font-size: 1rem; color: var(--neon-cyan); margin-top: 20px; border-bottom: 1px solid #333; }
+        .modal-content p, .modal-content li { font-size: 0.85rem; line-height: 1.6; color: #ddd; text-transform: none; }
+        .modal-content ul { padding-left: 20px; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>DYNAMICS DOJO</h1>
+        <div class="top-controls">
+            <button id="langBtn" class="icon-btn">EN / JA</button>
+            <button id="helpBtn" class="icon-btn">?</button>
+        </div>
+    </header>
+
+    <div class="subtitle" data-key="subtitle">System Developed by [buro]</div>
+    
+    <div class="canvas-container">
+        <canvas id="visualizer"></canvas>
+        <div class="zone-info" id="zoneInfo">TARGET: FREE MODE</div>
+    </div>
+
+    <div id="message" data-key="msg_await">AWAITING INPUT...</div>
+
+    <div class="controls">
+        <button id="toggleBtn" data-key="btn_start">INITIALIZE (START)</button>
+        
+        <div class="slider-group">
+            <label data-key="lbl_preset">LEGEND PRESET</label>
+            <select id="presetSelect">
+                </select>
+        </div>
+
+        <div class="slider-group">
+            <div style="display:flex; justify-content:space-between;">
+                <label data-key="lbl_gain">INPUT GAIN</label>
+                <span id="gainVal" style="font-size:0.7rem; color:#888;">3.0</span>
+            </div>
+            <input type="range" id="sensitivity" min="0.5" max="10" step="0.1" value="3">
+        </div>
+        
+        <div class="slider-group">
+            <div style="display:flex; justify-content:space-between;">
+                <label data-key="lbl_speed">SCROLL SPEED</label>
+                <span id="speedVal" style="font-size:0.7rem; color:#888;">3</span>
+            </div>
+            <input type="range" id="speed" min="1" max="10" step="1" value="3">
+        </div>
+    </div>
+
+    <footer>
+        &copy; 2026 <a href="https://note.com/jazzy_begin" target="_blank">buro</a>
+    </footer>
+
+    <div class="modal-overlay" id="helpModal">
+        <div class="modal-content">
+            <button class="modal-close" id="modalClose">&times;</button>
+            <h2 id="helpTitle">MANUAL</h2>
+            <div id="helpBody">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        // --- BURO SYSTEM KERNEL V2.0 ---
+
+        // ■ 言語データ (Language Data)
+        const langData = {
+            ja: {
+                subtitle: "System Developed by [buro]",
+                btn_start: "システム起動 (START)",
+                btn_stop: "システム停止 (STOP)",
+                lbl_preset: "英傑プリセット (PRESET)",
+                lbl_gain: "入力感度 (GAIN)",
+                lbl_speed: "流速 (SPEED)",
+                msg_await: "待機中... 開始ボタンを押下せよ",
+                msg_active: "音声モニタリング中...",
+                msg_halt: "システム停止",
+                zone_free: "ターゲット: 自由修練",
+                zone_target: "ターゲット帯域",
+                // ヘルプ内容
+                help_title: "使用指南 (MANUAL)",
+                help_body: `
+                    <h3>概要</h3>
+                    <p>このアプリはギター演奏の「音の強弱（ダイナミクス）」を可視化する訓練ツールです。マイク入力された音量がリアルタイムでグラフ化されます。</p>
+                    <h3>使い方</h3>
+                    <ol>
+                        <li><b>STARTボタン</b>を押してマイクの使用を許可してください。</li>
+                        <li>ギターを弾くと音量がバーで表示されます。</li>
+                        <li><b>入力感度 (GAIN)</b> で、普段の音量が画面の半分くらいに来るよう調整します。</li>
+                        <li><b>プリセット</b>を選ぶと、目指すべき「ターゲットゾーン（帯）」が表示されます。</li>
+                    </ol>
+                    <h3>色の意味</h3>
+                    <ul>
+                        <li><span style="color:#00ffff">CYAN</span>: 通常音量</li>
+                        <li><span style="color:#ffd700">GOLD</span>: ターゲットゾーン内（成功！）</li>
+                        <li><span style="color:#ff00ff">PINK</span>: ターゲット超過（強すぎ）</li>
+                    </ul>
+                `
+            },
+            en: {
+                subtitle: "System Developed by [buro]",
+                btn_start: "INITIALIZE (START)",
+                btn_stop: "TERMINATE (STOP)",
+                lbl_preset: "LEGEND PRESET",
+                lbl_gain: "INPUT GAIN",
+                lbl_speed: "SCROLL SPEED",
+                msg_await: "AWAITING INPUT...",
+                msg_active: "SYSTEM ACTIVE. MONITORING...",
+                msg_halt: "SYSTEM HALTED.",
+                zone_free: "TARGET: FREE MODE",
+                zone_target: "TARGET ZONE",
+                // Help Content
+                help_title: "OPERATIONS MANUAL",
+                help_body: `
+                    <h3>OVERVIEW</h3>
+                    <p>This tool visualizes your guitar dynamics (volume) in real-time to train your touch and control.</p>
+                    <h3>INSTRUCTIONS</h3>
+                    <ol>
+                        <li>Press <b>START</b> and allow microphone access.</li>
+                        <li>Play your guitar to see the volume bars.</li>
+                        <li>Adjust <b>GAIN</b> so your average volume hits the middle of the screen.</li>
+                        <li>Select a <b>PRESET</b> to display a "Target Zone".</li>
+                    </ol>
+                    <h3>COLOR CODE</h3>
+                    <ul>
+                        <li><span style="color:#00ffff">CYAN</span>: Normal</li>
+                        <li><span style="color:#ffd700">GOLD</span>: In Zone (Perfect!)</li>
+                        <li><span style="color:#ff00ff">PINK</span>: Over Limit (Too Loud)</li>
+                    </ul>
+                `
+            }
+        };
+
+        let currentLang = 'ja'; // デフォルト言語
+
+        // ■ プリセットデータ (Presets)
+        const presets = [
+            { id: "none", name_ja: "-- 自由修練 (FREE) --", name_en: "-- FREE MODE --", min: 0, max: 1, color: "transparent", desc_ja: "自由に弾き、己の波形を知るべし。", desc_en: "Play freely and analyze your waveform." },
+            // Jazz
+            { id: "benson", name_ja: "G.Benson (Machine Gun)", name_en: "G.Benson (Machine Gun)", min: 0.5, max: 0.8, color: "rgba(255, 215, 0, 0.3)", desc_ja: "【高速・均一】マシンガンの如き一定の帯域を維持せよ。", desc_en: "[Fast/Even] Maintain a consistent band like a machine gun." },
+            { id: "wes", name_ja: "Wes (Thumb)", name_en: "Wes (Thumb)", min: 0.4, max: 0.7, color: "rgba(205, 133, 63, 0.3)", desc_ja: "【親指の温もり】アタックの角を取り、丸い波形を描け。", desc_en: "[Warmth] Soften the attack. Draw round waveforms." },
+            { id: "jimhall", name_ja: "Jim Hall (Dynamics)", name_en: "Jim Hall (Dynamics)", min: 0.1, max: 0.9, color: "rgba(100, 149, 237, 0.3)", desc_ja: "【静寂と対話】ppppからffまで、全てのレンジを使え。", desc_en: "[Dialogue] Use the full dynamic range from pppp to ff." },
+            { id: "joepass", name_ja: "Joe Pass (Solo)", name_en: "Joe Pass (Solo)", min: 0.3, max: 0.8, color: "rgba(85, 107, 47, 0.3)", desc_ja: "【独奏の要塞】ベース音(下)とメロディ(上)を分離せよ。", desc_en: "[Solo] Separate the bass (floor) and melody (ceiling)." },
+            { id: "metheny", name_ja: "Pat Metheny (Liquid)", name_en: "Pat Metheny (Liquid)", min: 0.3, max: 0.8, color: "rgba(72, 61, 139, 0.3)", desc_ja: "【流麗】ギザギザを消し、シンセの如く滑らかに。", desc_en: "[Liquid] Erase pick attacks. Smooth like a synth." },
+            // Funk
+            { id: "nile", name_ja: "Nile (Hitmaker)", name_en: "Nile (Hitmaker)", min: 0.6, max: 0.75, color: "rgba(255, 20, 147, 0.3)", desc_ja: "【精密機械】16分の刻みをこの狭い帯域に全て収めよ。", desc_en: "[Precision] Keep 16th notes strictly within this narrow band." },
+            { id: "cory", name_ja: "Cory Wong (Comp)", name_en: "Cory Wong (Comp)", min: 0.7, max: 0.85, color: "rgba(0, 255, 255, 0.3)", desc_ja: "【人間コンプ】右手を壁にせよ。高音圧を維持。", desc_en: "[Human Comp] Turn your hand into a wall. Maintain high pressure." },
+            { id: "jb", name_ja: "JB (Scratch)", name_en: "JB (Scratch)", min: 0.0, max: 0.8, color: "rgba(255, 69, 0, 0.3)", desc_ja: "【キレ】針の如く鋭く。鳴らした瞬間に止めよ。", desc_en: "[Sharpness] Sharp like a needle. Stop sound instantly." },
+            { id: "meters", name_ja: "Meters (Swamp)", name_en: "Meters (Swamp)", min: 0.3, max: 0.9, color: "rgba(34, 139, 34, 0.3)", desc_ja: "【粘り】アクセントとゴーストノートの落差を出せ。", desc_en: "[Swamp] Create a huge gap between accents and ghost notes." },
+            { id: "prince", name_ja: "Prince (Tight)", name_en: "Prince (Tight)", min: 0.5, max: 0.7, color: "rgba(148, 0, 211, 0.3)", desc_ja: "【タイト】音を短く。余計な倍音は全てミュート。", desc_en: "[Tight] Short notes. Mute all unnecessary overtones." }
+        ];
+
+        // ■ システム変数
+        const canvas = document.getElementById('visualizer');
+        const ctx = canvas.getContext('2d');
+        const toggleBtn = document.getElementById('toggleBtn');
+        const presetSelect = document.getElementById('presetSelect');
+        const sensitivityInput = document.getElementById('sensitivity');
+        const speedInput = document.getElementById('speed');
+        const messageDiv = document.getElementById('message');
+        const zoneInfo = document.getElementById('zoneInfo');
+        const langBtn = document.getElementById('langBtn');
+        const helpBtn = document.getElementById('helpBtn');
+        const helpModal = document.getElementById('helpModal');
+        const modalClose = document.getElementById('modalClose');
+        const gainVal = document.getElementById('gainVal');
+        const speedVal = document.getElementById('speedVal');
+
+        let audioContext = null;
+        let analyser, microphone, stream;
+        let isRunning = false;
+        let currentPreset = presets[0];
+        let animationId;
+
+        // --- 初期化処理 (Initialization) ---
+        
+        // Canvasのリサイズ処理（レスポンシブ対応）
+        function resizeCanvas() {
+            // コンテナのサイズに合わせるが、解像度は固定またはアスペクト比維持も可
+            // ここでは描画の鮮明さを保つため、表示サイズと内部解像度を合わせる
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas(); // 初回実行
+
+        // プリセットオプション生成
+        function renderPresets() {
+            const selectedVal = presetSelect.value || "none";
+            presetSelect.innerHTML = "";
+            presets.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = currentLang === 'ja' ? p.name_ja : p.name_en;
+                presetSelect.appendChild(opt);
+            });
+            presetSelect.value = selectedVal;
+        }
+        renderPresets();
+
+        // テキスト更新関数
+        function updateUIText() {
+            const t = langData[currentLang];
+            // data-keyを持つ要素を更新
+            document.querySelectorAll('[data-key]').forEach(el => {
+                const key = el.getAttribute('data-key');
+                if(t[key]) el.textContent = t[key];
+            });
+
+            // 動的な要素の更新
+            if(isRunning) toggleBtn.textContent = t.btn_stop;
+            else toggleBtn.textContent = t.btn_start;
+
+            renderPresets(); // セレクトボックスの中身更新
+            updatePresetInfo(); // メッセージ更新
+
+            // ヘルプの中身
+            document.getElementById('helpTitle').textContent = t.help_title;
+            document.getElementById('helpBody').innerHTML = t.help_body;
+        }
+
+        // プリセット情報更新
+        function updatePresetInfo() {
+            const t = langData[currentLang];
+            const p = currentPreset;
+            if(p.id === 'none') {
+                zoneInfo.textContent = t.zone_free;
+                messageDiv.textContent = isRunning ? (currentLang === 'ja' ? p.desc_ja : p.desc_en) : t.msg_await;
+            } else {
+                zoneInfo.textContent = `${t.zone_target}: ${Math.round(p.min*100)}% - ${Math.round(p.max*100)}%`;
+                messageDiv.textContent = `>> ADVICE: ${currentLang === 'ja' ? p.desc_ja : p.desc_en}`;
+            }
+        }
+
+        // --- イベントリスナー (Inputs) ---
+
+        // 言語切り替え
+        langBtn.addEventListener('click', () => {
+            currentLang = currentLang === 'ja' ? 'en' : 'ja';
+            updateUIText();
+        });
+
+        // ヘルプモーダル
+        helpBtn.addEventListener('click', () => { helpModal.style.display = 'flex'; });
+        modalClose.addEventListener('click', () => { helpModal.style.display = 'none'; });
+        helpModal.addEventListener('click', (e) => {
+            if(e.target === helpModal) helpModal.style.display = 'none';
+        });
+
+        // プリセット変更
+        presetSelect.addEventListener('change', (e) => {
+            const id = e.target.value;
+            currentPreset = presets.find(p => p.id === id);
+            updatePresetInfo();
+        });
+
+        // スライダー数値表示更新
+        sensitivityInput.addEventListener('input', (e) => { gainVal.textContent = parseFloat(e.target.value).toFixed(1); });
+        speedInput.addEventListener('input', (e) => { speedVal.textContent = e.target.value; });
+
+        // スタート/ストップ
+        toggleBtn.addEventListener('click', async () => {
+            const t = langData[currentLang];
+            
+            if (isRunning) {
+                // STOP
+                isRunning = false;
+                cancelAnimationFrame(animationId);
+                if (stream) stream.getTracks().forEach(track => track.stop());
+                if (audioContext && audioContext.state !== 'closed') await audioContext.close();
+                audioContext = null;
+                
+                toggleBtn.textContent = t.btn_start;
+                toggleBtn.classList.remove('active');
+                messageDiv.textContent = t.msg_halt;
+                
+            } else {
+                // START
+                try {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    microphone = audioContext.createMediaStreamSource(stream);
+                    analyser = audioContext.createAnalyser();
+                    analyser.fftSize = 2048;
+                    microphone.connect(analyser);
+                    
+                    isRunning = true;
+                    toggleBtn.textContent = t.btn_stop;
+                    toggleBtn.classList.add('active');
+                    
+                    // 初回のみAudioContext再開が必要なブラウザ対策
+                    if (audioContext.state === 'suspended') {
+                        await audioContext.resume();
+                    }
+
+                    updatePresetInfo(); // メッセージをアドバイスに変更
+                    draw();
+                } catch (err) {
+                    alert("Error: Microphone access denied.\nマイクの許可が必要です。");
+                    console.error(err);
+                }
+            }
+        });
+
+        // --- 描画エンジン (Render Engine) ---
+        function getRMS(dataArray) {
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) sum += dataArray[i] * dataArray[i];
+            return Math.sqrt(sum / dataArray.length);
+        }
+
+        function draw() {
+            if (!isRunning) return;
+            animationId = requestAnimationFrame(draw);
+
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Float32Array(bufferLength);
+            analyser.getFloatTimeDomainData(dataArray);
+
+            let rms = getRMS(dataArray);
+            const gain = parseFloat(sensitivityInput.value);
+            rms = rms * gain;
+
+            const w = canvas.width;
+            const h = canvas.height;
+            const speed = parseInt(speedInput.value);
+
+            // スクロール処理
+            const imageData = ctx.getImageData(speed, 0, w - speed, h);
+            ctx.putImageData(imageData, 0, 0);
+            ctx.fillStyle = '#000';
+            ctx.fillRect(w - speed, 0, speed, h);
+
+            // ターゲットゾーン
+            if (currentPreset.color !== "transparent") {
+                const zoneTop = h * (1 - currentPreset.max);
+                const zoneBottom = h * (1 - currentPreset.min);
+                
+                ctx.save();
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = currentPreset.color;
+                ctx.fillStyle = currentPreset.color;
+                ctx.fillRect(w - speed, zoneTop, speed, zoneBottom - zoneTop);
+                ctx.restore();
+            }
+
+            // バー描画
+            const barHeight = Math.min(rms, 1.0) * h;
+            let barColor = '#00ffff'; 
+            let glowColor = '#00ffff';
+
+            if (currentPreset.color !== "transparent") {
+                if (rms >= currentPreset.min && rms <= currentPreset.max) {
+                    barColor = '#ffd700'; // Gold
+                    glowColor = '#ffeb3b';
+                } else {
+                    barColor = '#444'; // Out
+                    glowColor = 'transparent';
+                    if(rms > currentPreset.max) { barColor = '#ff00ff'; glowColor = '#ff00ff'; } // Pink
+                }
+            }
+            
+            ctx.save();
+            if(rms > 0.05 && glowColor !== 'transparent') {
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = glowColor;
+            }
+            ctx.fillStyle = barColor;
+            ctx.fillRect(w - speed, h - barHeight, speed, barHeight);
+            ctx.restore();
+
+            // 閾値ライン
+            if (currentPreset.color !== "transparent") {
+                 ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+                 ctx.lineWidth = 1;
+                 ctx.beginPath();
+                 const yMax = h * (1 - currentPreset.max);
+                 const yMin = h * (1 - currentPreset.min);
+                 ctx.moveTo(w-speed, yMax); ctx.lineTo(w, yMax);
+                 ctx.moveTo(w-speed, yMin); ctx.lineTo(w, yMin);
+                 ctx.stroke();
+            }
+        }
+        
+        // 初回言語設定反映
+        updateUIText();
+
+    </script>
+</body>
+</html>
